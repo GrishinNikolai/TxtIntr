@@ -9,6 +9,9 @@
 
 // Функция для вычисления среднего арифметического
 double calculateMean(const std::vector<double>& numbers) {
+    if (numbers.empty()) {
+        throw std::invalid_argument("Недостаточно операндов для вычисления среднего");
+    }
 
     double sum = 0.0;
     for (double num : numbers) {
@@ -19,6 +22,9 @@ double calculateMean(const std::vector<double>& numbers) {
 
 // Функция для вычисления медианы
 double calculateMedian(std::vector<double> numbers) {
+    if (numbers.empty()) {
+        throw std::invalid_argument("Недостаточно операндов для вычисления медианы");
+    }
 
     // Сортируем копию массива
     std::sort(numbers.begin(), numbers.end());
@@ -36,13 +42,17 @@ double calculateMedian(std::vector<double> numbers) {
 // Функция для вывода справки
 void printHelp(const char* programName) {
     std::cout << "Статистический калькулятор\n";
-    std::cout << "Использование: " << programName << " [ОПЦИИ] ОПЕРАНДЫ\n\n";
+    std::cout << "Использование: " << programName << " [ОПЦИИ] ОПЕРАНДЫ...\n\n";
     std::cout << "ОПЦИИ:\n";
     std::cout << "  -m, --mean      Вычислить среднее арифметическое\n";
     std::cout << "  -d, --median    Вычислить медиану\n";
     std::cout << "  -h, --help      Показать эту справку\n\n";
     std::cout << "ОПЕРАНДЫ:\n";
-    std::cout << "  От 7 до 9 числовых значений\n\n";
+    std::cout << "  От 7 до 9 числовых значений (например: 1.5 -2.3 4.7 -8.1 3.2 6.4 5.9)\n";
+    std::cout << "  Отрицательные числа поддерживаются\n\n";
+    std::cout << "Примеры:\n";
+    std::cout << "  " << programName << " --mean 1 2 3 -4 5 -6 7\n";
+    std::cout << "  " << programName << " -d 1.5 -2.3 4.7 8.1 -3.2 6.4 5.9 2.8 -1.1\n";
 }
 
 // Функция для проверки количества операндов
@@ -60,8 +70,14 @@ double parseNumber(const std::string& str) {
 }
 
 int main(int argc, char *argv[]) {
-    // Опции для getopt
-    const char* short_options = "mdh";
+    // Если нет аргументов, выводим справку
+    if (argc == 1) {
+        printHelp(argv[0]);
+        return 0;
+    }
+
+    // Опции для getopt - ВАЖНО: начинаем с '+' чтобы остановиться на первом не-опции
+    const char* short_options = "+mdh";  // Плюс в начале для остановки на первом не-опции
     struct option long_options[] = {
         {"mean", no_argument, 0, 'm'},
         {"median", no_argument, 0, 'd'},
@@ -76,6 +92,8 @@ int main(int argc, char *argv[]) {
     // Разбор опций с помощью getopt
     int opt;
     int option_index = 0;
+
+    // Используем short_options в вызове getopt_long
     while ((opt = getopt_long(argc, argv, short_options, long_options, &option_index)) != -1) {
         switch (opt) {
             case 'm':
@@ -88,7 +106,6 @@ int main(int argc, char *argv[]) {
                 printHelp(argv[0]);
                 return 0;
             case '?':
-                // Неизвестная опция
                 std::cerr << "Неизвестная опция. Используйте -h для справки.\n";
                 return 1;
             default:
@@ -109,7 +126,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // Сбор операндов
+    // Сбор операндов (все что осталось после optind)
     std::vector<double> operands;
     for (int i = optind; i < argc; i++) {
         try {
